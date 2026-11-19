@@ -27,8 +27,13 @@ output masks disabled will not move physical surfaces; its flight detector
 describes the simulated aircraft. Use the appropriate physical-aircraft firmware
 and output configuration for a real ground test.
 
-Use the connection/environment setup below and an all-topic recorder, but run
-the mission directly rather than the default straight-flight launcher:
+Use `./tools/sid/run_surface_test.sh hitl --ground-test` from the workspace
+root to start the connections, recorder, and bench mission together. The
+launcher does not change firmware parameters or hardware safety. Do not start
+a separate mission alongside it.
+The launcher defaults to RC channel 8; if your switch moves channel 9 in
+`/mavros/rc/in`, append `--rc-channel 9`. Use the same `--rc-channel` option
+with the manual command below when your switch is not on channel 8.
 
 1. While disarmed, keep the experiment RC switch LOW and set `SX_GND_TEST=1`
    and `SX_ENABLE=1` through the GCS.
@@ -37,7 +42,8 @@ the mission directly rather than the default straight-flight launcher:
    `Q_ENABLE=0`, no active system-identification experiment, no active navigation
    script, and no servo emergency stop. This interface supports fixed-wing-only
    configurations; do not change a QuadPlane configuration just to bypass this gate.
-3. In the sourced ROS shell, run (choose a fresh command-log path):
+3. If you already have connections and a recorder running but no mission
+   publisher, the manual equivalent is (choose a fresh command-log path):
 
    ```bash
    ros2 run ros2_sid run_mission_HITL.py --interface dds \
@@ -189,28 +195,62 @@ The modifier changes amplitude only, not frequency or duration. A raw axis comma
 of 5.0 is invalid: firmware rejects commands outside [-1, 1], rather than clipping
 them into that range.
 
-Firmware defaults and the conventional/elevon/vtail SITL parameter presets now set
-`SX_R_MAX`, `SX_P_MAX`, `SX_Y_MAX`, and `SX_S_MAX` to **1.0**. The first three clip
-individual axis commands; `SX_S_MAX` bounds each mixed physical surface. Lower
-configured limits still apply: with `SX_R_MAX=0.1`, a requested roll of 0.5 is clipped
-to 0.1, which can hide the effect of increasing the modifier. Servo calibration,
-remaining output travel, mixing, and any configured slew limit also affect motion.
-The waveform definitions retain their existing amplitudes (typically 0.10).
+The `plane-4.6.3-rcpub` firmware at commit
+`95ecb4e6e5b768890f3ed2a44e0e22b843062b87` defaults `SX_R_MAX`, `SX_P_MAX`,
+and `SX_Y_MAX` to **0.1**, and `SX_S_MAX` to **0.2**. The first three clip
+individual axis commands; `SX_S_MAX` bounds each mixed physical surface.
+Saved aircraft parameters and loaded presets can differ from these defaults
+and persist across firmware updates. Inspect the active values in the GCS;
+rebuilding firmware alone does not establish the aircraft's limits.
 
-These defaults require rebuilding the firmware. Existing saved aircraft/SITL
-parameters can retain the old limits after a rebuild; inspect the active values
-and explicitly set the following if full normalized excitation range is intended:
+#### Reading excitation units and clipping status
+
+The `requested_roll/pitch/yaw` and `applied_roll/pitch/yaw` fields on
+`/ap/sid/status` are **dimensionless normalized excitation fractions**, not
+radians, degrees, aircraft attitude targets, or PWM microseconds. A value of
+`0.1` is 10% of the calibrated directional deflection range before physical
+surface mixing. Excitation adds a perturbation to the controller's baseline
+output; the corresponding physical surface angle depends on calibration and
+linkage geometry.
+
+For example:
 
 ```text
-param set SX_R_MAX 1.0
-param set SX_P_MAX 1.0
-param set SX_Y_MAX 1.0
-param set SX_S_MAX 1.0
+state: 2
+reason: 0
+clipping_flags: 1
+requested_roll: 0.166568
+applied_roll: 0.100000
 ```
 
-A limit of 1.0 permits excitation up to the full calibrated deflection; it does not
-command that deflection by itself. Compare the scaled command CSV with firmware
-applied-axis/clipping telemetry when diagnosing a smaller-than-requested response.
+This means ACTIVE excitation with no fault, but roll is clipped at `0.1`,
+consistent with `SX_R_MAX=0.1`. Increasing the ROS amplitude modifier further
+will flatten more of the waveform at this limit, not increase its applied peak.
+`reason=0` does not mean clipping is absent.
+
+`clipping_flags` is a bitmask; multiple flags can be combined:
+
+| Bit value | Meaning |
+|---|---|
+| `1` | Roll-axis command clipped by its axis limit |
+| `2` | Pitch-axis command clipped by its axis limit |
+| `4` | Yaw-axis command clipped by its axis limit |
+| `8` | Mixed physical-surface excitation clipped by `SX_S_MAX` |
+| `16` | Final servo PWM clipped by calibrated output limits |
+
+The applied-axis fields precede physical mixing and final PWM limiting. Use
+`/ap/sid/output` to inspect each physical channel's `delta` (excitation actually
+added to the baseline), `baseline`, and `pwm`, all in **microseconds**. Its arrays
+are zero-based: output 1 is index 0. Nonzero telemetry does not by itself prove
+physical servo movement.
+
+Servo calibration, remaining output travel, mixing, and any configured slew
+limit also affect motion. The waveform definitions retain their existing
+amplitudes (typically 0.10). A limit of `1.0` permits up to the full calibrated
+excitation range; it is not a recommended bench or flight setting. Keep the
+aircraft disarmed and propulsion physically isolated for bench checks, and
+review mechanical travel and the test plan before changing limits. Do not
+change configuration during an active maneuver.
 
 For an optional session label:
 
