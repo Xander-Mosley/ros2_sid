@@ -356,8 +356,45 @@ class SIDFilter(Node):
             dt=dt
         )
 
+    # def rcout_callback(self, sub_msg: RcOut) -> None:
+    #     """
+    #     Input:
+    #         /ap/rcout
+
+    #     Outputs:
+    #         sid/filter/rcout/ail
+    #         sid/filter/rcout/elv
+    #         sid/filter/rcout/rud
+    #     """
+    #     dt = self._get_dt(
+    #         stream_name="rcout",
+    #         header=sub_msg.header
+    #     )
+
+    #     self._publish_stream(
+    #         stream_name="rcout/ail",
+    #         header=sub_msg.header,
+    #         value=float(sub_msg.values[4]) - 1500.0,
+    #         dt=dt
+    #     )
+    #     self._publish_stream(
+    #         stream_name="rcout/elv",
+    #         header=sub_msg.header,
+    #         value=float(sub_msg.values[6]) - 1500.0,
+    #         dt=dt
+    #     )
+    #     self._publish_stream(
+    #         stream_name="rcout/rud",
+    #         header=sub_msg.header,
+    #         value=float(sub_msg.values[7]) - 1500.0,
+    #         dt=dt
+    #     )
+
     def rcout_callback(self, sub_msg: RcOut) -> None:
         """
+        V-Tail mixing for rudder and elevator channels.
+        https://ardupilot.org/plane/docs/guide-vtail-plane.html#mixing-gain
+        
         Input:
             /ap/rcout
 
@@ -366,6 +403,12 @@ class SIDFilter(Node):
             sid/filter/rcout/elv
             sid/filter/rcout/rud
         """
+        mixing_gain = 0.5
+        Right = (float(sub_msg.values[2]) - float(sub_msg.values[3])) / 2.0
+        Left = (float(sub_msg.values[4]) - float(sub_msg.values[5])) / 2.0
+        elv = (Left + Right) / (2.0 * mixing_gain)
+        rud = (Left - Right) / (2.0 * mixing_gain)
+
         dt = self._get_dt(
             stream_name="rcout",
             header=sub_msg.header
@@ -374,19 +417,19 @@ class SIDFilter(Node):
         self._publish_stream(
             stream_name="rcout/ail",
             header=sub_msg.header,
-            value=float(sub_msg.values[4]) - 1500.0,
+            value=float(sub_msg.values[0]) - 1500.0,
             dt=dt
         )
         self._publish_stream(
             stream_name="rcout/elv",
             header=sub_msg.header,
-            value=float(sub_msg.values[6]) - 1500.0,
+            value=elv,
             dt=dt
         )
         self._publish_stream(
             stream_name="rcout/rud",
             header=sub_msg.header,
-            value=float(sub_msg.values[7]) - 1500.0,
+            value=rud,
             dt=dt
         )
 

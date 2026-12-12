@@ -246,15 +246,15 @@ def save_model_result(
         If a file with the specified name already exists.
     """
     filepath = DATA_DIRECTORY / f"{model_name}_data.csv"
-    if filepath.exists():
-        response = input(
-            f"File already exists: {filepath}\n"
-            "Would you like to overwrite it? [y/N]: "
-        ).strip().lower()
+    # if filepath.exists():
+    #     response = input(
+    #         f"File already exists: {filepath}\n"
+    #         "Would you like to overwrite it? [y/N]: "
+    #     ).strip().lower()
 
-        if response not in ("y", "yes"):
-            print("Save cancelled.")
-            return
+    #     if response not in ("y", "yes"):
+    #         print("Save cancelled.")
+    #         return
     data = {}
 
     data["timestamp"] = result.timestamp
@@ -547,7 +547,8 @@ def reconstruct_missing_results(
         if np.isnan(result.regressor_cods[i, :]).any():
             result.regressor_cods[i, :] = variance_inflation_factors(x, return_cod=True)
 
-        if np.isnan(result.regressor_conds[i, :]).any():
+        if (np.isnan(result.regressor_conds[i, :]).any() and
+            i > result.regressors.shape[1]):
             result.regressor_conds[i, :] = singular_value_decomposition(x, return_cond_nums=True)
 
         if np.isnan(result.correlation_matrix[i, :, :]).any():
@@ -578,33 +579,83 @@ def main() -> None:
     rol_velo = load_data_topic("fourier_imu_gx")
     ail = load_data_topic("fourier_rcout_ail")
     # rol_accel = array_shift(rol_accel, "value", -12)
-    awesome_result = rerun_live_sid(
+    rol_2 = rerun_live_sid(
         measured_output=rol_accel,
         regressors=[rol_velo, ail],
-        calculation_rate_hz=25.0,
         # measured_output_lag=30,
         # regressors_lags=[0, 15],
     )
-    save_model_result(awesome_result, "rol_2")
-
+    save_model_result(rol_2, "rol_recalc")
     rol_model = load_model_topic("rol")
     rol_model = reconstruct_missing_results(rol_model)
-    save_model_result(rol_model, "rol_fixed")
+    save_model_result(rol_model, "rol_append")
+
+    pit_accel = load_data_topic("differ_imu_gy")
+    pit_velo = load_data_topic("fourier_imu_gy")
+    elv = load_data_topic("fourier_rcout_elv")
+    pit_2 = rerun_live_sid(
+        measured_output=pit_accel,
+        regressors=[pit_velo, elv],
+    )
+    save_model_result(pit_2, "pit_recalc")
+    pit_model = load_model_topic("pit")
+    pit_model = reconstruct_missing_results(pit_model)
+    save_model_result(pit_model, "pit_append")
+
+    yaw_accel = load_data_topic("differ_imu_gz")
+    yaw_velo = load_data_topic("fourier_imu_gz")
+    rud = load_data_topic("fourier_rcout_rud")
+    yaw_2 = rerun_live_sid(
+        measured_output=yaw_accel,
+        regressors=[yaw_velo, rud],
+    )
+    save_model_result(yaw_2, "yaw_recalc")
+    yaw_model = load_model_topic("yaw")
+    yaw_model = reconstruct_missing_results(yaw_model)
+    save_model_result(yaw_model, "yaw_append")
+
 
     nd_p = load_data_topic("nondim_p")
+    nd_q = load_data_topic("nondim_q")
     nd_r = load_data_topic("nondim_r")
     nd_ail = load_data_topic("nondim_ail")
+    nd_elv = load_data_topic("nondim_elv")
     nd_rud = load_data_topic("nondim_rud")
     nd_qr = load_data_topic("nondim_qr")
+    nd_pr = load_data_topic("nondim_pr")
+    nd_pq = load_data_topic("nondim_pq")
     nd_rpq = load_data_topic("nondim_rpq")
+    nd_r2p2 = load_data_topic("nondim_r2p2")
+    nd_pqr = load_data_topic("nondim_pqr")
+    nd_omega_r = load_data_topic("nondim_omega_r")
+    nd_omega_q = load_data_topic("nondim_omega_q")
 
-    nondim_result = rerun_live_sid(
+    nd_rol_2 = rerun_live_sid(
         measured_output=rol_accel,
         regressors=[nd_p, nd_r, nd_ail, nd_rud, nd_qr, nd_rpq],
-        calculation_rate_hz=25.0,
-        measured_output_lag=(3*25+5)*6,
     )
-    save_model_result(nondim_result, "nondim_2")
+    save_model_result(nd_rol_2, "rol_nondim_recalc")
+    nd_rol_model = load_model_topic("rol_nondim")
+    nd_rol_model = reconstruct_missing_results(nd_rol_model)
+    save_model_result(nd_rol_model, "rol_nondim_append")
+
+    nd_pit_2 = rerun_live_sid(
+        measured_output=pit_accel,
+        regressors=[nd_q, nd_elv, nd_pr, nd_r2p2, nd_omega_r],
+    )
+    save_model_result(nd_pit_2, "pit_nondim_recalc")
+    nd_pit_model = load_model_topic("pit_nondim")
+    nd_pit_model = reconstruct_missing_results(nd_pit_model)
+    save_model_result(nd_pit_model, "pit_nondim_append")
+
+    nd_yaw_2 = rerun_live_sid(
+        measured_output=yaw_accel,
+        regressors=[nd_p, nd_r, nd_ail, nd_rud, nd_pq, nd_pqr, nd_omega_q],
+    )
+    save_model_result(nd_yaw_2, "yaw_nondim_recalc")
+    nd_yaw_model = load_model_topic("yaw_nondim")
+    nd_yaw_model = reconstruct_missing_results(nd_yaw_model)
+    save_model_result(nd_yaw_model, "yaw_nondim_append")
 
 if (__name__ == "__main__"):
     main()

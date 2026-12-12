@@ -771,7 +771,7 @@ def _analyze_input_signals():
     # x = df['airspeed'].to_numpy()
     # x = df['ols_rol_regressor_1'].to_numpy()
 
-    start, end = 0, 99999
+    start, end = 500, 10000
     t = t[start:end]
     x = x[start:end]
     # time_statistics(t)
@@ -782,16 +782,16 @@ def _analyze_input_signals():
     xp = rolling_diff(t, fx, "poly")
     fxp = apply_filter(t, xp, 'ButterLP2vdt', 7.5)
 
-    plt.figure(1)
-    plt.plot(t, x, label="x")
-    plt.plot(t, fx, label="fx")
-    plt.plot(t, trend, label="trend")
-    plt.legend()
+    # plt.figure(1)
+    # plt.plot(t, x, label="x")
+    # plt.plot(t, fx, label="fx")
+    # plt.plot(t, trend, label="trend")
+    # plt.legend()
 
-    # plot_analysis(t, x, fx)
-    # plot_analysis(t, fx, xp)
-    # plot_analysis(t, xp, fxp)
-    # plot_analysis(t, x, fxp)
+    plot_analysis(t, x, fx)
+    plot_analysis(t, fx, xp)
+    plot_analysis(t, xp, fxp)
+    plot_analysis(t, x, fxp)
 
     plt.show()
 

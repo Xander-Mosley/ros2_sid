@@ -1224,6 +1224,7 @@ def generate_plots(
     plot_labels: dict | None = None,
     plot_figures: bool = True,
     save_figures: bool = False,
+    subfolder_dir: str | Path | None = None,
     group_name: str | None = None,
     ) -> None:
     if not combine_models:
@@ -1234,7 +1235,9 @@ def generate_plots(
                 start_time=start_time,
                 end_time=end_time,
                 plot_labels=plot_labels,
+                plot_figures=plot_figures,
                 save_figures=save_figures,
+                subfolder_dir=subfolder_dir,
                 group_name=name
             )
         return
@@ -1253,7 +1256,8 @@ def generate_plots(
 
     save_dir: Path | None = None
     if save_figures:
-        save_dir = SAVE_PLOT_DIR / _convert_to_filename(folder_name)
+        base_dir = SAVE_PLOT_DIR / subfolder_dir if subfolder_dir else SAVE_PLOT_DIR
+        save_dir = base_dir / _convert_to_filename(folder_name)
         save_dir.mkdir(parents=True, exist_ok=True)
         
     plot_functions = [
@@ -1301,33 +1305,206 @@ def generate_plots(
 
 def main() -> None:
     rol = load_model_topic("rol")
-    rol2 = load_model_topic("rol_2")
-    rol_fixed = load_model_topic("rol_fixed")
-    rol_nd = load_model_topic("nondim_2")
+    rol_recalc = load_model_topic("rol_recalc")
+    rol_append = load_model_topic("rol_append")
+    rol_nondim = load_model_topic("rol_nondim")
+    rol_nondim_recalc = load_model_topic("rol_nondim_recalc")
+    rol_nondim_append = load_model_topic("rol_nondim_append")
+
+    pit = load_model_topic("pit")
+    pit_recalc = load_model_topic("pit_recalc")
+    pit_append = load_model_topic("pit_append")
+    pit_nondim = load_model_topic("pit_nondim")
+    pit_nondim_recalc = load_model_topic("pit_nondim_recalc")
+    pit_nondim_append = load_model_topic("pit_nondim_append")
+
+    yaw = load_model_topic("yaw")
+    yaw_recalc = load_model_topic("yaw_recalc")
+    yaw_append = load_model_topic("yaw_append")
+    yaw_nondim = load_model_topic("yaw_nondim")
+    yaw_nondim_recalc = load_model_topic("yaw_nondim_recalc")
+    yaw_nondim_append = load_model_topic("yaw_nondim_append")
     
-    generate_plots(
-        models={
-            # "Roll": rol,
-            # "Small Roll": rol2,
-            # "Roll Fixed": rol_fixed,
-            # "Small Roll": rol_time,
-            # "Nondim Roll": rol_nd,
+    plot_figures = True
+    # plot_figures = False
+    # save_figures = True
+    save_figures = False
+
+    aircraft    = "2026-11-20_Tiguar"
+    experiment  = "LowerFrequency"
+    test        = "AmpTest"
+
+    maneuvers   = {
+        # "fullsurface_10perc": 33,
+        # "fullsurface_20perc": 101,
+        # "fullsurface_30perc": 170,
+        # "fullsurface_40perc": 238,
+        "fullsurface_50perc": 308,
+        # "y-sweep_40perc": 380,
+        # "y-sweep_40perc": 441,
+    }
+    for maneuver, start_time in maneuvers.items():
+        end_time = start_time + 16
+        print(
+            f"\nGenerating plots for {maneuver}: "
+            f"{start_time:.1f}-{end_time:.1f} seconds"
+        )
+        save_path   = f"{aircraft}/{experiment}/{test}/{maneuver}"
+
+        generate_plots(
+            models={
+                # "Roll Raw": rol,
+                "Roll Recalc": rol_recalc,
+                "Roll Append": rol_append,
+                },
+            plot_labels={
+                # "title": "",
+                # "subtitle": "",
+                # "time": "Time [s]",
+                "terms":{
+                    0: {"term": "Roll Acceleration", "units": "rad/s²"},
+                    1: {"term": "Roll Rate", "units": "rad/s", "param_units": "1/s"},
+                    2: {"term": "Aileron Command", "units": "PWM", "param_units": "rad/s²-PWM"},
+                }
             },
-        # combine_models=False,
-         start_time=368,
-        end_time=16+368,
+            combine_models=False,
+            start_time=start_time,
+            end_time=end_time,
+            plot_figures=plot_figures,
+            save_figures=save_figures,
+            subfolder_dir=f"{save_path}/roll",
+        )
+
+        generate_plots(
+            models={
+                # "Nondim Roll Raw": rol_nondim,
+                "Nondim Roll Recalc": rol_nondim_recalc,
+                "Nondim Roll Append": rol_nondim_append,
+                },
+            plot_labels={
+                # "title": "",
+                # "subtitle": "",
+                # "time": "Time [s]",
+                "terms":{
+                    0: {"term": "Roll Acceleration", "units": "rad/s²"},
+                    1: {"term": "Roll Rate", "units": "rad/s", "param_units": "1/s"},
+                    2: {"term": "Yaw Rate", "units": "rad/s", "param_units": "1/s"},
+                    3: {"term": "Aileron Command", "units": "PWM", "param_units": "rad/s²-PWM"},
+                    4: {"term": "Rudder Command", "units": "PWM", "param_units": "rad/s²-PWM"},
+                    5: {"term": "Inertia Term 1", "units": "rad²/s²", "param_units": "1/rad"},
+                    6: {"term": "Inertia Term 2", "units": "rad²/s²", "param_units": "1/rad"},
+                }
+            },
+            combine_models=False,
+            start_time=start_time,
+            end_time=end_time,
+            plot_figures=plot_figures,
+            save_figures=save_figures,
+            subfolder_dir=f"{save_path}/roll",
+        )
+
+        generate_plots(
+            models={
+                # "Pitch Raw": pit,
+                "Pitch Recalc": pit_recalc,
+                "Pitch Append": pit_append,
+                },
+            plot_labels={
+                # "title": "",
+                # "subtitle": "",
+                # "time": "Time [s]",
+                "terms":{
+                    0: {"term": "Pitch Acceleration", "units": "rad/s²"},
+                    1: {"term": "Pitch Rate", "units": "rad/s", "param_units": "1/s"},
+                    2: {"term": "Elevator Command", "units": "PWM", "param_units": "rad/s²-PWM"},
+                }
+            },
+            combine_models=False,
+            start_time=start_time,
+            end_time=end_time,
+            plot_figures=plot_figures,
+            save_figures=save_figures,
+            subfolder_dir=f"{save_path}/pitch",
+        )
+
+        generate_plots(
+            models={
+                # "Nondim Pitch Raw": pit_nondim,
+                "Nondim Pitch Recalc": pit_nondim_recalc,
+                "Nondim Pitch Append": pit_nondim_append,
+                },
+            plot_labels={
+                # "title": "",
+                # "subtitle": "",
+                # "time": "Time [s]",
+                "terms":{
+                    0: {"term": "Pitch Acceleration", "units": "rad/s²"},
+                    1: {"term": "Pitch Rate", "units": "rad/s", "param_units": "1/s"},
+                    2: {"term": "Elevator Command", "units": "PWM", "param_units": "rad/s²-PWM"},
+                    3: {"term": "Inertia Term 1", "units": "rad²/s²", "param_units": "1/rad"},
+                    4: {"term": "Inertia Term 2", "units": "rad²/s²", "param_units": "1/rad"},
+                    5: {"term": "Propulsion Term", "units": "-", "param_units": "-"},
+                }
+            },
+            combine_models=False,
+            start_time=start_time,
+            end_time=end_time,
+            plot_figures=plot_figures,
+            save_figures=save_figures,
+            subfolder_dir=f"{save_path}/pitch",
+        )
+
+        generate_plots(
+            models={
+                # "Yaw Raw": yaw,
+                "Yaw Recalc": yaw_recalc,
+                "Yaw Append": yaw_append,
+                },
+            plot_labels={
+                # "title": "",
+                # "subtitle": "",
+                # "time": "Time [s]",
+                "terms":{
+                    0: {"term": "Yaw Acceleration", "units": "rad/s²"},
+                    2: {"term": "Yaw Rate", "units": "rad/s", "param_units": "1/s"},
+                    4: {"term": "Rudder Command", "units": "PWM", "param_units": "rad/s²-PWM"},
+                }
+            },
+            combine_models=False,
+            start_time=start_time,
+            end_time=end_time,
+            plot_figures=plot_figures,
+            save_figures=save_figures,
+            subfolder_dir=f"{save_path}/yaw",
+        )
+
+        generate_plots(
+        models={
+            # "Nondim Yaw Raw": yaw_nondim,
+            "Nondim Yaw Recalc": yaw_nondim_recalc,
+            "Nondim Yaw Append": yaw_nondim_append,
+            },
         plot_labels={
             # "title": "",
             # "subtitle": "",
             # "time": "Time [s]",
             "terms":{
-                0: {"term": "Roll Acceleration", "units": "rad/s²"},
+                0: {"term": "Yaw Acceleration", "units": "rad/s²"},
                 1: {"term": "Roll Rate", "units": "rad/s", "param_units": "1/s"},
-                2: {"term": "Aileron Command", "units": "PWM", "param_units": "rad/s²-PWM"},
+                2: {"term": "Yaw Rate", "units": "rad/s", "param_units": "1/s"},
+                3: {"term": "Aileron Command", "units": "PWM", "param_units": "rad/s²-PWM"},
+                4: {"term": "Rudder Command", "units": "PWM", "param_units": "rad/s²-PWM"},
+                5: {"term": "Inertia Term 1", "units": "rad²/s²", "param_units": "1/rad"},
+                6: {"term": "Inertia Term 2", "units": "rad²/s²", "param_units": "1/rad"},
+                7: {"term": "Propulsion Term", "units": "-", "param_units": "-"},
             }
         },
-        plot_figures=False,
-        save_figures=True,
+        combine_models=False,
+        start_time=start_time,
+        end_time=end_time,
+        plot_figures=plot_figures,
+        save_figures=save_figures,
+        subfolder_dir=f"{save_path}/yaw",
     )
 
 if __name__ == "__main__":

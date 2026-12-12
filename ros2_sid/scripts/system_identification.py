@@ -386,7 +386,7 @@ class SIDols(Node):
         return OLSResult(
             measured_output=float(measured_output.value),
             regressors=[float(stream.value) for stream in regressors],
-            parameters=parameters.tolist(),
+            parameters=np.real(parameters).tolist(),
         )
 
     def calculate_ols(self) -> None:
@@ -410,6 +410,7 @@ class SIDols(Node):
         Ixy = self.aircraft["inertia"]["Ixy_kgm2"] if self.aircraft["inertia"]["Ixy_kgm2"] is not None else 1.0
         Ixz = self.aircraft["inertia"]["Ixz_kgm2"] if self.aircraft["inertia"]["Ixz_kgm2"] is not None else 1.0
         Iyz = self.aircraft["inertia"]["Iyz_kgm2"] if self.aircraft["inertia"]["Iyz_kgm2"] is not None else 1.0
+        Ips =  1.0
 
         p_dot = self.get_differ_stream("imu/gx")
         q_dot = self.get_differ_stream("imu/gy")
@@ -456,11 +457,19 @@ class SIDols(Node):
             )
         
         nd_p = self.get_fourier_stream("nondim/p")
+        nd_q = self.get_fourier_stream("nondim/q")
         nd_r = self.get_fourier_stream("nondim/r")
         nd_ail = self.get_fourier_stream("nondim/ail")
+        nd_elv = self.get_fourier_stream("nondim/elv")
         nd_rud = self.get_fourier_stream("nondim/rud")
         nd_qr = self.get_fourier_stream("nondim/qr")
+        nd_pr = self.get_fourier_stream("nondim/pr")
+        nd_pq = self.get_fourier_stream("nondim/pq")
         nd_rpq = self.get_fourier_stream("nondim/rpq")
+        nd_r2p2 = self.get_fourier_stream("nondim/r2p2")
+        nd_pqr = self.get_fourier_stream("nondim/pqr")
+        nd_omega_r = self.get_fourier_stream("nondim/omega_r")
+        nd_omega_q = self.get_fourier_stream("nondim/omega_q")
 
         if p_dot is not None and nd_p is not None and nd_r is not None and nd_ail is not None and nd_rud is not None and nd_qr is not None and nd_rpq is not None:
             result = self.frequency_ols(
@@ -473,6 +482,38 @@ class SIDols(Node):
             result.parameters[3] = (S * b) / Ixx * result.parameters[3]
             self.publish_ols(
                 ols_name="nondim/rol",
+                measured_output=result.measured_output,
+                regressor=result.regressors,
+                parameter=result.parameters,
+            )
+
+        if q_dot is not None and nd_q is not None and nd_elv is not None and nd_pr is not None and nd_r2p2 is not None and nd_omega_r is not None:
+            result = self.frequency_ols(
+                measured_output=q_dot,
+                regressors=[nd_q, nd_elv, nd_pr, nd_r2p2, nd_omega_r]
+            )
+            result.parameters[0] = (0.5 * S * c ** 2) / Iyy * result.parameters[0]
+            result.parameters[1] = (S * c) / Iyy * result.parameters[1]
+            result.parameters[4] = Ips / Iyy * result.parameters[4]
+            self.publish_ols(
+                ols_name="nondim/pit",
+                measured_output=result.measured_output,
+                regressor=result.regressors,
+                parameter=result.parameters,
+            )
+
+        if r_dot is not None and nd_p is not None and nd_r is not None and nd_ail is not None and nd_rud is not None and nd_pq is not None and nd_pqr is not None and nd_omega_q is not None:
+            result = self.frequency_ols(
+                measured_output=r_dot,
+                regressors=[nd_p, nd_r, nd_ail, nd_rud, nd_pq, nd_pqr, nd_omega_q]
+            )
+            result.parameters[0] = (0.5 * S * b ** 2) / Izz * result.parameters[0]
+            result.parameters[1] = (0.5 * S * b ** 2) / Izz * result.parameters[1]
+            result.parameters[2] = (S * b) / Izz * result.parameters[2]
+            result.parameters[3] = (S * b) / Izz * result.parameters[3]
+            result.parameters[6] = Ips / Izz * result.parameters[6]
+            self.publish_ols(
+                ols_name="nondim/yaw",
                 measured_output=result.measured_output,
                 regressor=result.regressors,
                 parameter=result.parameters,

@@ -461,12 +461,12 @@ class SIDTerms(Node):
             trend=omega_r_trend,
         )
         
-        omega_p_value = -prop_speed.value * q.value
-        omega_p_trend = -prop_speed.trend * q.trend
+        omega_q_value = -prop_speed.value * q.value
+        omega_q_trend = -prop_speed.trend * q.trend
         self.publish_term(
-            term_name="nondim/omega_p",
-            value=omega_p_value,
-            trend=omega_p_trend,
+            term_name="nondim/omega_q",
+            value=omega_q_value,
+            trend=omega_q_trend,
         )
 
     def _add_term_publisher(

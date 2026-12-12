@@ -125,9 +125,9 @@ def plot_controls(
 
     time = dataframe["timestamp"]
     ail_def = dataframe["rcout_ch5"]
-    elv_def = dataframe["rcout_ch7"]
-    rud_def = dataframe["rcout_ch8"]
-    thrust = dataframe["rcout_ch3"]
+    elv_def = dataframe["rcout_ch6"]
+    rud_def = dataframe["rcout_ch7"]
+    thrust = dataframe["rcout_ch8"]
 
     fig = PlotFigure(nrows=4, ncols=1, figsize=(12, 6), sharex=True)
     base_title = "Flight Performance - Control Commands"
@@ -135,16 +135,16 @@ def plot_controls(
     fig.set_figure_title(f"{base_title}\n{subtitle}" if subtitle else base_title)
 
     fig.define_subplot(0, title="Aileron Signal Over Time", ylabel="PWM Signal")
-    fig.add_data(0, time, ail_def, color='tab:blue')
+    fig.add_data(0, time, ail_def, color='tab:blue', marker='o', markersize=2)
 
     fig.define_subplot(1, title="Elevator Signal Over Time", ylabel="PWM Signal")
-    fig.add_data(1, time, elv_def, color='tab:red')
+    fig.add_data(1, time, elv_def, color='tab:red', marker='o', markersize=2)
 
     fig.define_subplot(2, title="Rudder Signal Over Time", ylabel="PWM Signal")
-    fig.add_data(2, time, rud_def, color='tab:green')
+    fig.add_data(2, time, rud_def, color='tab:green', marker='o', markersize=2)
 
     fig.define_subplot(3, title="Thrust Signal Over Time", ylabel="PWM Signal", xlabel="Time [s]")
-    fig.add_data(3, time, thrust, color='black')
+    fig.add_data(3, time, thrust, color='black', marker='o', markersize=2)
 
     fig.set_all_legends(loc='upper right', fontsize='medium')
     fig.set_all_grids(True, alpha=0.5)
@@ -414,14 +414,14 @@ def plot_trajectory_delay(
 
 
 def flight_data(folder_path, start_time, end_time):
-    plot_overall(
-        [pd.read_csv(f"{folder_path}rcout_data.csv"),
-         pd.read_csv(f"{folder_path}imu_data.csv"),
-         pd.read_csv(f"{folder_path}odometry_data.csv"),
-         pd.read_csv(f"{folder_path}odometry_data.csv"),
-         pd.read_csv(f"{folder_path}altitude_data.csv")
-         ], start_time, end_time)
-    # plot_controls(pd.read_csv(f"{folder_path}rcout_data.csv"), start_time, end_time)
+    # plot_overall(
+    #     [pd.read_csv(f"{folder_path}rcout_data.csv"),
+    #      pd.read_csv(f"{folder_path}imu_data.csv"),
+    #      pd.read_csv(f"{folder_path}odometry_data.csv"),
+    #      pd.read_csv(f"{folder_path}odometry_data.csv"),
+    #      pd.read_csv(f"{folder_path}altitude_data.csv")
+    #      ], start_time, end_time)
+    plot_controls(pd.read_csv(f"{folder_path}rcout_data.csv"), start_time, end_time)
     # plot_rates(pd.read_csv(f"{folder_path}imu_data.csv"), start_time, end_time)
     # plot_raw_rates(pd.read_csv(f"{folder_path}imu_raw_data.csv"), start_time, end_time)
     # plot_attitude(pd.read_csv(f"{folder_path}odometry_data.csv"), start_time, end_time)

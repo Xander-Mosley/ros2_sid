@@ -239,6 +239,14 @@ def parse_trajectory(msg, relative_time):
     }
 
 
+def parse_dds_airspeed(msg, relative_time):
+    return {
+        'timestamp': relative_time,
+        'u': msg.vector.x,
+        'v': msg.vector.y,
+        'w': msg.vector.z,
+    }
+
 def parse_dds_pitot(msg, relative_time):
     return {
         'timestamp': relative_time,
@@ -355,6 +363,8 @@ def parse_ros_message(topic_path, label, msg, relative_time):
 
     if topic_path.startswith('/ap/'):
         match topic_path:
+            case '/ap/airspeed':
+                return parse_dds_airspeed(msg, relative_time)
             case '/ap/imu/experimental/data':
                 return parse_imu(msg, relative_time)
             case '/ap/pitot':
@@ -478,9 +488,16 @@ def topic_extractor(bag_file, topics_to_extract):
     close(db_connection)
 
 def main() -> None:
-    bag_file = '/develop_ws/bag_files/2026-09-24_Cessna-Amp15_Replay1/rosbag2_2026_09_24-19_15_52_0.db3'
+    bag_file = '/develop_ws/bag_files/2026-11-20_Tiguar/LowerFrequency/RealAmpTest/rosbag2_2026_11_20-15_05_43_0.db3'
     
     topics_to_extract = {
+        '/ap/imu/experimental/data': 'imu',
+        '/ap/rcout': 'rcout',
+        '/ap/rcin': 'rcin',
+        '/ap/propulsion': 'prop',
+        '/ap/pitot': 'pitot',
+        '/ap/airspeed': 'airspeed',
+
         # '/mavros/imu/data': 'imu',
         '/mavros/imu/data_raw': 'imu_raw',
         '/mavros/imu/diff_pressure': 'diff_pressure',
@@ -496,31 +513,38 @@ def main() -> None:
         '/trajectory': 'trajectory',
         # '/telem': 'telem',    # Not working currently.
 
-        '/ap/imu/experimental/data': 'imu',
-        '/ap/rcout': 'rcout',
-        '/ap/rcin': 'rcin',
+        # '/sid/ols/rol': 'rol',
+        # '/sid/ols/pit': 'pit',
+        # '/sid/ols/yaw': 'yaw',
+        # '/sid/ols/nondim/rol': 'rol_nondim',
+        # '/sid/ols/nondim/pit': 'pit_nondim',
+        # '/sid/ols/nondim/yaw': 'yaw_nondim',
 
-        '/sid/ols/rol': 'rol',
-        '/sid/ols/pit': 'pit',
-        '/sid/ols/yaw': 'yaw',
-        '/sid/ols/nondim/rol': 'rol_nondim',
+        # '/sid/differ/imu/gx': 'differ_imu_gx',
+        # '/sid/differ/imu/gy': 'differ_imu_gy',
+        # '/sid/differ/imu/gz': 'differ_imu_gz',
+        
+        # '/sid/fourier/imu/gx': 'fourier_imu_gx',
+        # '/sid/fourier/imu/gy': 'fourier_imu_gy',
+        # '/sid/fourier/imu/gz': 'fourier_imu_gz',
+        # '/sid/fourier/rcout/ail': 'fourier_rcout_ail',
+        # '/sid/fourier/rcout/elv': 'fourier_rcout_elv',
+        # '/sid/fourier/rcout/rud': 'fourier_rcout_rud',
 
-        '/sid/differ/imu/gx': 'differ_imu_gx',
-        '/sid/differ/imu/gy': 'differ_imu_gy',
-        '/sid/differ/imu/gz': 'differ_imu_gz',
-        '/sid/fourier/imu/gx': 'fourier_imu_gx',
-        '/sid/fourier/imu/gy': 'fourier_imu_gy',
-        '/sid/fourier/imu/gz': 'fourier_imu_gz',
-        '/sid/fourier/rcout/ail': 'fourier_rcout_ail',
-        '/sid/fourier/rcout/elv': 'fourier_rcout_elv',
-        '/sid/fourier/rcout/rud': 'fourier_rcout_rud',
-
-        '/sid/fourier/nondim/p': 'nondim_p',
-        '/sid/fourier/nondim/r': 'nondim_r',
-        '/sid/fourier/nondim/ail': 'nondim_ail',
-        '/sid/fourier/nondim/rud': 'nondim_rud',
-        '/sid/fourier/nondim/qr': 'nondim_qr',
-        '/sid/fourier/nondim/rpq': 'nondim_rpq',
+        # '/sid/fourier/nondim/p': 'nondim_p',
+        # '/sid/fourier/nondim/q': 'nondim_q',
+        # '/sid/fourier/nondim/r': 'nondim_r',
+        # '/sid/fourier/nondim/ail': 'nondim_ail',
+        # '/sid/fourier/nondim/elv': 'nondim_elv',
+        # '/sid/fourier/nondim/rud': 'nondim_rud',
+        # '/sid/fourier/nondim/qr': 'nondim_qr',
+        # '/sid/fourier/nondim/pr': 'nondim_pr',
+        # '/sid/fourier/nondim/pq': 'nondim_pq',
+        # '/sid/fourier/nondim/rpq': 'nondim_rpq',
+        # '/sid/fourier/nondim/r2p2': 'nondim_r2p2',
+        # '/sid/fourier/nondim/pqr': 'nondim_pqr',
+        # '/sid/fourier/nondim/omega_r': 'nondim_omega_r',
+        # '/sid/fourier/nondim/omega_q': 'nondim_omega_q',
         }
 
     topic_extractor(bag_file, topics_to_extract)

@@ -79,7 +79,7 @@ def _euclidean_norm(
 
 class CircularBuffer:
     def __init__(self, capacity: int, start_value: float = 0.0):
-        if self._capacity < 1:
+        if capacity < 1:
             raise ValueError("Capacity must be a positive integer")
         self._capacity = capacity
         self._data = np.zeros(capacity, dtype=float)
@@ -348,15 +348,17 @@ def confidence_intervals(
         np.iscomplexobj(regressors)
     )
     
-    residual = residuals(measured_output, regressors, parameters)
-    sigma_squared = np.sum(np.abs(residual) ** 2) / dof
-    XtX_inv = np.linalg.pinv(np.conj(regressors).T @ regressors)
-    param_covariance = sigma_squared * XtX_inv
+    residual: np.ndarray = residuals(measured_output, regressors, parameters)
+    sigma_squared: float = np.sum(np.abs(residual) ** 2) / dof
+    XtX_inv: np.ndarray = np.linalg.pinv(np.conj(regressors).T @ regressors)
+    param_covariance: np.ndarray = sigma_squared * XtX_inv
 
     if not is_complex:
-        param_variance = np.real(np.diag(param_covariance))
-        x_i = regressors[-1, :].reshape(1, -1)
-        model_variance = sigma_squared * np.real(x_i @ XtX_inv @ x_i.T).item()
+        param_variance: np.ndarray = np.diag(param_covariance)
+        model_variance: np.ndarray = np.diag(regressors @ param_covariance @ regressors.T)
+        param_ci: np.ndarray = confidence_multiplier * np.sqrt(param_variance)
+        model_ci: np.ndarray = confidence_multiplier * np.sqrt(model_variance)
+
     else:
         param_variance = np.real(np.diag(param_covariance)) / 2     # circular complex Gaussian assumption
         model_variance = np.einsum(
@@ -365,9 +367,8 @@ def confidence_intervals(
             param_covariance,
             np.conj(regressors)
             ).real / 2
-
-    param_ci = confidence_multiplier * np.sqrt(np.maximum(param_variance, 0))
-    model_ci = confidence_multiplier * np.sqrt(np.maximum(model_variance, 0))
+        param_ci = confidence_multiplier * np.sqrt(np.maximum(param_variance, 0))
+        model_ci = confidence_multiplier * np.sqrt(np.maximum(model_variance, 0))
 
     return model_ci, param_ci
 
